@@ -5603,8 +5603,9 @@
     function boot() {
       updateTopBar(); renderCalendar(); renderMissions(); renderWeeklyBars();
       updateSmartBanner(); setInterval(updateSmartBanner, 60000);
-      applyLang(); renderPet(); renderMyPets(); populateShop('food');
+      renderPet(); renderMyPets(); populateShop('food');
       updateCoinDisplays(); renderFoodTab(); renderHealthTab(); checkWeeklyRiskAlert();
+      applyLang();
       setTimeout(initMealPlan, 100);
     }
     function loadDB() { try { const s = localStorage.getItem('hf_v3'); if (s) DB = { ...DB, ...JSON.parse(s) }; } catch (e) { } }
@@ -7329,6 +7330,101 @@ Profile: Age=${u.age}yrs, Gender=${u.gender}, BMI=${u.bmi}(${bmiLabel(u.bmi, 'th
     }
     function toggleLang() { DB.lang = DB.lang === 'th' ? 'en' : 'th'; DB.missions = {}; saveDB(); boot(); }
     function setLang(l) { DB.lang = l; document.getElementById('btnTH').className = `lang-opt ${l === 'th' ? 'active' : ''}`; document.getElementById('btnEN').className = `lang-opt ${l === 'en' ? 'active' : ''}`; }
+    const I18N_DICT = {
+      "หน้าหลัก": "Home", "สัตว์เลี้ยง": "Pet", "ร้านค้า": "Shop", "สแกนอาหาร": "Scan", "สุขภาพ": "Health",
+      "ข้อมูลพื้นฐาน": "Basic Info", "ชื่อ-นามสกุล": "Full Name", "อายุ (ปี)": "Age (years)", "เพศ": "Gender",
+      "ชาย": "Male", "หญิง": "Female", "ส่วนสูง (cm)": "Height (cm)", "น้ำหนัก (kg)": "Weight (kg)",
+      "ช่วงวัยที่ตรวจพบ": "Age Group Detected", "เด็ก (5-12)": "Child (5-12)", "วัยรุ่น (13-17)": "Teen (13-17)",
+      "ผู้ใหญ่ (18-50)": "Adult (18-50)", "ผู้สูงอายุ (51+)": "Senior (51+)", "ถัดไป → ไลฟ์สไตล์": "Next → Lifestyle",
+      "การนอนและออกกำลังกาย": "Sleep & Exercise", "ชั่วโมงนอนเฉลี่ย": "Avg Sleep Hours", "ชม./คืน": "hr/night",
+      "คุณภาพการนอน": "Sleep Quality", "วันนอนหลับไม่ดี/สัปดาห์": "Poor Sleep Days/Week", "วัน": "days",
+      "วันออกกำลังกาย/สัปดาห์": "Exercise Days/Week", "ประเภทออกกำลังกาย": "Exercise Type",
+      "เบา (เดิน โยคะ)": "Light (Walk, Yoga)", "ปานกลาง (วิ่งเบา)": "Moderate (Jog)", "หนัก (วิ่ง HIIT)": "Intense (HIIT)",
+      "นาที/ครั้ง": "Mins/Session", "อาหารและเครื่องดื่ม": "Food & Drinks", "ความเค็ม": "Saltiness",
+      "ความหวาน": "Sweetness", "ของมัน/ทอด": "Fatty/Fried", "ผัก (ทัพพี/วัน)": "Veggies (cups/day)",
+      "ผลไม้ (ส่วน/วัน)": "Fruits (portions/day)", "Fast Food (ครั้ง/สัปดาห์)": "Fast Food (times/week)",
+      "ข้ามมื้ออาหาร (ครั้ง/สัปดาห์)": "Skip Meals (times/week)", "น้ำเปล่า (แก้ว/วัน)": "Water (glasses/day)",
+      "แอลกอฮอล์ (แก้ว/สัปดาห์)": "Alcohol (glasses/week)", "เครื่องดื่มหวาน (แก้ว/วัน)": "Sugary Drinks (glasses/day)",
+      "ถัดไป → ปัจจัยเสี่ยง": "Next → Risk Factors", "← ย้อนกลับ": "← Back", "พฤติกรรมและความเครียด": "Behavior & Stress",
+      "สถานะสูบบุหรี่": "Smoking Status", "ไม่เคยสูบ": "Never Smoked", "เลิกแล้ว": "Former Smoker",
+      "ยังสูบอยู่": "Current Smoker", "ระดับความเครียด": "Stress Level", "1 - ต่ำมาก": "1 - Very Low",
+      "2 - ต่ำ": "2 - Low", "3 - ปานกลาง": "3 - Moderate", "4 - สูง": "4 - High", "5 - สูงมาก": "5 - Very High",
+      "ชั่วโมงทำงาน/วัน": "Work Hours/Day", "ชั่วโมงหน้าจอ/วัน": "Screen Hours/Day", "ชั่วโมงกลางแจ้ง/วัน": "Outdoor Hours/Day",
+      "ประวัติสุขภาพ": "Health History", "ประวัติครอบครัว (เลือกที่เกี่ยวข้อง)": "Family History",
+      "โรคประจำตัวปัจจุบัน": "Current Conditions", "กำลังรับประทานยาประจำ": "Taking regular medication",
+      "ค่าสุขภาพที่ทราบ (ไม่บังคับ)": "Known Health Metrics (Optional)", "ความดันโลหิต (เช่น 120/80)": "Blood Pressure (e.g. 120/80)",
+      "น้ำตาลในเลือด (mg/dL)": "Blood Sugar (mg/dL)", "คอเลสเตอรอล (mg/dL)": "Cholesterol (mg/dL)",
+      "ถัดไป → สุขภาพจิต & สิ่งแวดล้อม": "Next → Mental & Environment", "🧠 สุขภาพจิตและอารมณ์": "🧠 Mental Health",
+      "ความเครียดสะสม": "Accumulated Stress", "รู้สึกเศร้า/หดหู่บ่อยไหม": "Feel sad/depressed often?",
+      "แทบไม่มี": "Rarely", "บางครั้ง": "Sometimes", "บ่อย": "Often", "เกือบทุกวัน": "Almost every day",
+      "กินอาหาร \"ระบาย\" อารมณ์ไหม": "Emotional Eating?", "แทบไม่เลย": "Rarely",
+      "นอนดึกสงัด (หลัง 00:00 น.) บ่อยไหม": "Late night sleep?", "1-2 วัน/สัปดาห์": "1-2 days/week",
+      "3-4 วัน/สัปดาห์": "3-4 days/week", "เกือบทุกคืน": "Almost every night", "ตื่นกลางดึกบ่อยไหม": "Wake up at night often?",
+      "บางคืน": "Some nights", "บ่อย (3+ คืน/สัปดาห์)": "Often (3+ nights/week)", "ใช้หน้าจอก่อนนอน (นาที)": "Screen time before bed (mins)",
+      "WHO แนะนำ: ไม่เกิน 30 นาที": "WHO max 30 mins", "อาการที่รู้สึกบ่อย (เลือกทั้งหมดที่ใช่)": "Frequent symptoms",
+      "😰 วิตกกังวล": "😰 Anxiety", "🥱 หมดไฟ/เบิร์นเอาท์": "🥱 Burnout", "😔 เหงา/โดดเดี่ยว": "😔 Loneliness",
+      "😤 หงุดหงิดง่าย": "😤 Irritability", "🧩 สมาธิสั้น": "🧩 Lack of focus", "💤 นอนไม่หลับ": "💤 Insomnia",
+      "🌿 โภชนาการเชิงลึก": "🌿 Deep Nutrition", "กินผักทุกวันไหม": "Eat veggies daily?", "กินทุกวัน": "Every day",
+      "เกือบทุกวัน": "Almost every day", "บางวัน": "Some days", "แทบไม่กิน": "Rarely", "กินผักหลากสีไหม": "Eat colorful veggies?",
+      "ใช่ หลากหลาย": "Yes, varied", "จำกัดไม่กี่ชนิด": "Limited types", "ไม่ค่อยกิน": "Rarely",
+      "ดื่มน้ำตาลสูงบ่อยไหม": "Frequent high sugar drinks?", "แทบไม่ดื่ม": "Rarely", "1-2 แก้ว/วัน": "1-2 glasses/day",
+      "3-5 แก้ว/วัน": "3-5 glasses/day", "5+ แก้ว/วัน": "5+ glasses/day", "อาหารหมักดอง (ครั้ง/สัปดาห์)": "Fermented food (times/week)",
+      "กินอาหารจานด่วน/แปรรูป": "Fast/Processed food freq", "ข้ามอาหารมื้อไหนบ่อยที่สุด": "Most skipped meal?",
+      "ไม่ข้ามมื้อ": "None", "มื้อเช้า": "Breakfast", "มื้อกลางวัน": "Lunch", "มื้อเย็น": "Dinner",
+      "🌍 สิ่งแวดล้อมและการดูแลสุขภาพ": "🌍 Environment & Healthcare", "ตรวจสุขภาพประจำปีไหม": "Annual health checkup?",
+      "ทำทุกปี": "Every year", "ทำบางปี": "Some years", "ไม่เคยทำ": "Never", "อยู่ในพื้นที่ฝุ่น PM2.5 สูงไหม": "Live in high PM2.5 area?",
+      "ไม่มีปัญหา": "No problem", "ใช่ บ่อยมาก": "Yes, very often", "ทำงาน/อยู่ในที่อากาศถ่ายเท": "Work/live in well-ventilated area?",
+      "ดี (โล่ง อากาศดี)": "Good (Open, fresh air)", "พอใช้": "Moderate", "ไม่ดี (อับ/ควัน)": "Poor (Stuffy, smoky)",
+      "ออกกำลังกายต่อเนื่องนานไหม": "Exercise continuity?", "ต่อเนื่องสม่ำเสมอ": "Consistent", "ขาดๆ หายๆ": "Irregular",
+      "เพิ่งเริ่ม": "Just started", "ไม่ได้ออกกำลังกาย": "No exercise", "การพบปะสังสรรค์ทางสังคม": "Social gatherings",
+      "พบปะบ่อย มีกิจกรรม": "Active, frequent", "บางสัปดาห์": "Some weeks", "น้อยมาก": "Very little",
+      "ปัจจัยเสี่ยงสิ่งแวดล้อมอื่นๆ": "Other environmental risks", "🔊 เสียงดังรบกวน": "🔊 Loud noise",
+      "🌙 ทำงานกะกลางคืน": "🌙 Night shift", "🪑 นั่งทำงานทั้งวัน": "🪑 Sedentary all day", "☠️ สัมผัสสารเคมี": "☠️ Chemical exposure",
+      "🚀 เริ่มใช้งาน HealthFlow!": "🚀 Start HealthFlow!", "สัตว์เลี้ยงของฉัน": "My Pets", "ให้อาหาร": "Feed",
+      "เล่นด้วย": "Play", "สัตว์ของฉัน": "My Pets", "🍖 อาหาร": "🍖 Food", "🎾 ของเล่น": "🎾 Toys", "🐾 สัตว์": "🐾 Pets",
+      "📷 สแกนอาหาร": "📷 Scan Food", "🥗 แผนสารอาหาร": "🥗 Nutrition Plan", "📷 สแกนอาหาร AI": "📷 AI Food Scan",
+      "วิเคราะห์โภชนาการ · 5 หมู่อาหาร · ความเสี่ยงโรค": "Nutrition · 5 Food Groups · Disease Risks", "🌅 เช้า": "🌅 Breakfast",
+      "☀️ เที่ยง": "☀️ Lunch", "🌙 เย็น": "🌙 Dinner", "🍎 ว่าง": "🍎 Snack", "รายการอาหารวันนี้": "Today's Food Log",
+      "🥗 แผนสารอาหาร AI ส่วนบุคคล": "🥗 Personal AI Nutrition Plan",
+      "AI วิเคราะห์เชิงลึกจากข้อมูลสุขภาพครบทุกด้านของคุณ": "Deep AI analysis from your health data", "⚖️ สุขภาพดี": "⚖️ Balance",
+      "🔻 ลดน้ำหนัก": "🔻 Lose Weight", "💪 เพิ่มกล้าม": "💪 Gain Muscle", "⚡ พลังงาน": "⚡ Energy",
+      "🤖 วิเคราะห์แผนอาหาร AI เชิงลึก": "🤖 Generate AI Nutrition Plan",
+      "กรุณากรอกแบบสอบถามสุขภาพเพื่อรับการวิเคราะห์ความเสี่ยงโรค": "Please fill health questionnaire for disease risk analysis",
+      "บันทึกการดื่มน้ำวันนี้": "Water logged today", "ชื่อ": "Name", "อายุ": "Age", "ภาษา": "Language", "ไทย": "Thai",
+      "💾 บันทึก": "💾 Save", "📋 แก้ไขสุขภาพ": "📋 Edit Health Profile", "ยกเลิก": "Cancel", "เตรียมตัวให้พร้อม!": "Get ready!",
+      "เหลือเวลา": "Time Left", "⏸ หยุด": "⏸ Pause", "ท่าถัดไป →": "Next Step →", "จัดอาหารให้อยู่ในกรอบ แล้วกดถ่าย": "Frame your food and capture",
+      "ตรวจสอบรูปภาพ": "Review Image", "🔄 ถ่ายใหม่": "🔄 Retake", "🤖 วิเคราะห์อาหาร": "🤖 Analyze Food",
+      "เลือกมื้ออาหาร": "Select Meal", "🍎 ของว่าง": "🍎 Snack", "ถ่ายรูปหรือเลือกรูปอาหาร": "Take or select a photo of food",
+      "📷 ถ่ายรูป": "📷 Camera", "🖼️ เลือกรูป": "🖼️ Gallery", "🤖 AI กำลังวิเคราะห์อาหาร กรุณารอสักครู่...": "🤖 AI is analyzing your food, please wait...",
+      "ยังไม่มีรายการอาหาร": "No food log yet", "กดสแกนเพื่อเริ่มต้น!": "Tap Scan to start!", "วอร์มอัพ": "Warm-Up",
+      "เด็ก": "Child", "วัยรุ่น": "Teen", "ผู้ใหญ่": "Adult", "ผู้สูงอายุ": "Senior",
+      "AI วิเคราะห์สุขภาพ · สแกนอาหาร · คาดการณ์ความเสี่ยงโรค": "AI Health Analysis · Food Scan · Disease Risk Prediction",
+      "ช่วงพัก — หายใจลึกๆ": "Rest Interval", "คะแนนสุขภาพ": "Health Score", "5 หมู่อาหาร": "Food Groups",
+      "ความเสี่ยงโรคจากอาหารนี้": "Disease Risk from This Food", "บันทึกอาหาร": "Save Food Log", "สแกนใหม่": "Rescan",
+      "โปรตีน": "Protein", "คาร์บ": "Carbs", "ไขมัน": "Fat", "น้ำตาล": "Sugar", "โซเดียม": "Sodium",
+      "หมาน้อย Buddy": "Little Dog Buddy", "แมวส้ม Mochi": "Ginger Cat Mochi", "กระต่าย Coco": "Rabbit Coco",
+      "สิงโต Leo": "Lion Leo", "เสือ Stripe": "Tiger Stripe", "นกฮูก Hoot": "Owl Hoot", "แรด Rocky": "Rhino Rocky",
+      "โฮ่ง!": "Woof!", "วู้ฟ!": "Woof!", "หอย~": "Awoo~", "เล่นด้วยกัน!": "Let's play!",
+      "เมี้ยว~": "Meow~", "มิ้ว!": "Mew!", "ฉันอยากนอน~": "I want to sleep~", "มาจับฉันสิ!": "Catch me!",
+      "จ๊าบ!": "Squeak!", "ฉันหิว!": "I'm hungry!", "กระโดดเล่น!": "Hop hop!", "หือ?": "Huh?",
+      "ROAR!": "ROAR!", "ข้าหิว!": "I'm hungry!", "เล่นไหม!": "Play?", "กรรร~": "Grrr~",
+      "RAWRR!": "RAWRR!", "จะโดดนะ!": "I'll pounce!", "มาสิ!": "Come on!", "รอแกอยู่!": "Waiting for you!",
+      "ฮู้ฮู้!": "Hoot hoot!", "ฉลาดมาก!": "So smart!", "ฮูต!": "Hoot!", "บินแล้ว!": "Flying!",
+      "ฮึ่ม~": "Hmph~", "ฮื่อ!": "Hurr!", "มาเล่น!": "Let's play!", "แรดใจดีนะ!": "I'm a nice rhino!",
+      "อาหารธรรมดา": "Basic Food", "อาหารเบสิก ราคาถูก": "Cheap basic food",
+      "อาหารพรีเมียม": "Premium Food", "อาหารเกรดดี อร่อยมาก": "Tasty premium food",
+      "เค้กวันเกิด": "Birthday Cake", "หวานหอม น่ากิน": "Sweet and yummy",
+      "ปลาสด": "Fresh Fish", "สดใหม่ สัตว์ชอบ": "Fresh, pets love it",
+      "แครอทสด": "Fresh Carrot", "มีวิตามิน ดีต่อสุขภาพ": "Vitamins, healthy",
+      "เนื้อย่าง": "Grilled Meat", "อร่อยสุดๆ สำหรับนักล่า": "Tasty for hunters",
+      "ลูกบอล": "Ball", "โยนโต้กันสนุก": "Fun to throw", "ไหมพรม": "Yarn", "แมวชอบที่สุด": "Cats love it",
+      "จานบิน": "Frisbee", "โยนไกลๆ วิ่งไปเอา": "Throw far and fetch", "จิ๊กซอว์": "Puzzle", "ฝึกสมอง น่าสนใจ": "Brain training",
+      "ซื้อ": "Buy", "ใช้": "Use", "เลือก": "Select", "ราคา": "Price", "หิว": "Hungry", 
+      "ความสุข": "Happy", "พลังงาน": "Energy", "ระดับ": "Level", "ขายแล้ว": "Sold", "เหรียญ": "Coins"
+    };
+    const I18N_REVERSE = {};
+    for (let th in I18N_DICT) I18N_REVERSE[I18N_DICT[th]] = th;
+
     function applyLang() {
       const lb = document.getElementById('langBtn'); if (lb) lb.textContent = DB.lang === 'th' ? 'EN' : 'TH';
       const grp = DB.user?.ageGroup || 'adult';
@@ -7336,6 +7432,31 @@ Profile: Age=${u.age}yrs, Gender=${u.gender}, BMI=${u.bmi}(${bmiLabel(u.bmi, 'th
       const ab = document.getElementById('ageGroupBadge'); if (ab) ab.textContent = labels[grp] || labels.adult;
       const pl = document.getElementById('progLabel'); if (pl) pl.textContent = DB.lang === 'th' ? 'ความคืบหน้าวันนี้' : "Today's Progress";
       const mh = document.getElementById('missionHeading'); if (mh) mh.textContent = DB.lang === 'th' ? 'ภารกิจประจำวัน' : 'Daily Missions';
+
+      const isThai = DB.lang === 'th';
+      function processNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          let text = node.nodeValue.trim();
+          if (!text) return;
+          if (isThai && I18N_REVERSE[text]) {
+            node.nodeValue = node.nodeValue.replace(text, I18N_REVERSE[text]);
+          } else if (!isThai && I18N_DICT[text]) {
+            node.nodeValue = node.nodeValue.replace(text, I18N_DICT[text]);
+          }
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+          if (node.hasAttribute('placeholder')) {
+            let p = node.getAttribute('placeholder');
+            if (isThai && I18N_REVERSE[p]) node.setAttribute('placeholder', I18N_REVERSE[p]);
+            else if (!isThai && I18N_DICT[p]) node.setAttribute('placeholder', I18N_DICT[p]);
+          }
+          const childNodes = Array.from(node.childNodes);
+          for (let child of childNodes) {
+            processNode(child);
+          }
+        }
+      }
+      processNode(document.body);
     }
     function confirmLogout() { if (confirm(DB.lang === 'th' ? 'ออกจากระบบและล้างข้อมูลทั้งหมดใช่ไหม?' : 'Log out and clear all data?')) { localStorage.removeItem('hf_v3'); location.reload(); } }
     function celebrate() {

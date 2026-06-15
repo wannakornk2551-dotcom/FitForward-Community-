@@ -1813,6 +1813,10 @@ function openProfileModal() {
   document.getElementById('profileName2').textContent=DB.user.name;
   document.getElementById('profileBMIFull').textContent=`BMI ${DB.user.bmi} · ${bmiLabel(DB.user.bmi,DB.lang)}`;
   document.getElementById('profileAvtImg').src=DB.avatar||'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+  // Sync lang buttons with current language
+  document.getElementById('btnTH').className=`lang-opt ${DB.lang==='th'?'active':''}`;
+  document.getElementById('btnEN').className=`lang-opt ${DB.lang==='en'?'active':''}`;
+  updateAgeGroup('e');
   document.getElementById('profileOverlay').classList.add('active');
 }
 function closeProfile(e) { if (e) e.stopPropagation(); document.getElementById('profileOverlay').classList.remove('active'); }
@@ -1841,14 +1845,16 @@ function setLang(l) {
   DB.lang=l;
   document.getElementById('btnTH').className=`lang-opt ${l==='th'?'active':''}`;
   document.getElementById('btnEN').className=`lang-opt ${l==='en'?'active':''}`;
+  saveDB();
+  applyLang();
 }
 function applyLang() {
-  document.getElementById('langBtn').textContent=DB.lang==='th'?'EN':'TH';
+  const lb=document.getElementById('langBtn'); if (lb) lb.textContent=DB.lang==='th'?'EN':'TH';
   const grp=DB.user?.ageGroup||'adult';
   const labels={child:DB.lang==='th'?'เด็ก':'Child',teen:DB.lang==='th'?'วัยรุ่น':'Teen',adult:DB.lang==='th'?'ผู้ใหญ่':'Adult',senior:DB.lang==='th'?'ผู้สูงอายุ':'Senior'};
-  document.getElementById('ageGroupBadge').textContent=labels[grp]||labels.adult;
-  document.getElementById('progLabel').textContent=DB.lang==='th'?'ความคืบหน้าวันนี้':"Today's Progress";
-  document.getElementById('missionHeading').textContent=DB.lang==='th'?'ภารกิจประจำวัน':'Daily Missions';
+  const ab=document.getElementById('ageGroupBadge'); if (ab) ab.textContent=labels[grp]||labels.adult;
+  const pl=document.getElementById('progLabel'); if (pl) pl.textContent=DB.lang==='th'?'ความคืบหน้าวันนี้':"Today's Progress";
+  const mh=document.getElementById('missionHeading'); if (mh) mh.textContent=DB.lang==='th'?'ภารกิจประจำวัน':'Daily Missions';
 }
 
 // ─── LOGOUT ─────────────────────────────────────────────────────
